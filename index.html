@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TN Smart Traffic AI - Boss Level</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+  body {
+    margin:0;
+    padding:0;
+    font-family: Arial, sans-serif;
+    background: url('https://ik.imagekit.io/8akopd3mp/traffic.jpg') no-repeat center center fixed;
+    background-size: cover;
+  }
+  .overlay {
+    position: fixed; top:0; left:0;
+    width:100%; height:100%;
+    background-color: rgba(0,0,0,0.5);
+    z-index: -1;
+  }
+  .card {
+    max-width: 500px;
+    width: 90%;
+    margin: 50px auto;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+    background-color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.3s ease;
+  }
+  .card:hover { transform: scale(1.05); }
+  input[type=number], button {
+    display: block;
+    width: 80%;
+    text-align: center;
+    margin: 10px auto;
+    padding: 12px;
+    font-size: 1rem;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+  }
+  button {
+    background-color: #198754;
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  button:hover { background-color: #145c34; }
+  #speedBarContainer {
+    width: 100%;
+    background: #ddd;
+    border-radius: 15px;
+    margin-top: 20px;
+  }
+  #speedBar {
+    height: 25px;
+    width: 0%;
+    border-radius: 15px;
+    transition: width 0.7s ease;
+  }
+  .traffic-icons {
+    font-size: 1.8rem;
+    margin-top: 15px;
+    animation: move 2s linear infinite;
+  }
+  @keyframes move {
+    0% { transform: translateX(-10px); }
+    50% { transform: translateX(10px); }
+    100% { transform: translateX(-10px); }
+  }
+  #popupBox {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: #222; color: #fff;
+    padding: 20px 30px;
+    border-radius: 12px;
+    display: none;
+    z-index: 2000;
+    text-align: center;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+  }
+  #toggleDark {
+    position: fixed; bottom: 20px; left: 20px;
+    background: #000; color: #fff;
+    padding: 10px 15px;
+    border: none; border-radius: 10px;
+    cursor: pointer;
+  }
+  .badge {
+    margin-top: 10px;
+    font-size: 1rem;
+  }
+  @media (max-width: 400px){
+    input[type=number], button { width: 90%; }
+  }
+</style>
+</head>
+
+<body>
+<div class="overlay"></div>
+<div id="popupBox">⚠️ மிகக் கடுமை! மாற்று வழியைப் பயன்படுத்தவும்!</div>
+
+<div class="card" id="trafficCard">
+  <h2>🚦 TN Smart Traffic AI</h2>
+  <p>வேகத்தை (km/h) உள்ளிடவும்</p>
+
+  <input type="number" id="speedInput" min="0" placeholder="உங்கள் வேகம்">
+  <button id="checkBtn">போக்குவரத்தை பார்க்கவும்</button>
+
+  <div id="result"></div>
+  <div id="speedBarContainer"><div id="speedBar"></div></div>
+  <div id="badge"></div>
+  <div class="traffic-icons">🚗 🚌 🏍️</div>
+</div>
+
+<button id="toggleDark">Dark/Light Mode</button>
+
+<script>
+const resultDiv = document.getElementById("result");
+const speedBar = document.getElementById("speedBar");
+const card = document.getElementById("trafficCard");
+const popupBox = document.getElementById("popupBox");
+const toggleDark = document.getElementById("toggleDark");
+const badge = document.getElementById("badge");
+const checkBtn = document.getElementById("checkBtn");
+const speedInput = document.getElementById("speedInput");
+
+function playAudio(url){
+  const audio = new Audio(url);
+  audio.play();
+}
+
+function updateTraffic(speed){
+  let resultText="", resultColor="", level="", audioURL="";
+  if(speed < 15){
+    resultText = "🟠 கடும் போக்குவரத்து உள்ளது. மாற்றுப் பாதையை பயன்படுத்தவும்.";
+    resultColor = "orange";
+    level = "மிகக் கடுமை";
+    audioURL = "https://ik.imagekit.io/8akopd3mp/static/orange.mp3";
+  } else if(speed < 30){
+    resultText = "🟡 மிதமான போக்குவரத்து உள்ளது. சிறிய தாமதம் ஏற்படலாம்.";
+    resultColor = "yellow";
+    level = "மிதமான";
+    audioURL = "https://ik.imagekit.io/8akopd3mp/static/yellow.mp3";
+  } else {
+    resultText = "🟢 போக்குவரத்து சீராக உள்ளது. பாதுகாப்பாக பயணம் செய்யுங்கள்.";
+    resultColor = "green";
+    level = "சீரான";
+    audioURL = "https://ik.imagekit.io/8akopd3mp/static/green.mp3";
+  }
+
+  resultDiv.textContent = resultText;
+  resultDiv.style.color = resultColor;
+  speedBar.style.width = Math.min(speed*2,100)+"%";
+  speedBar.style.backgroundColor = resultColor;
+  card.style.border = "4px solid "+resultColor;
+
+  if(speed < 40){
+    badge.innerHTML = '<span class="badge bg-success">Safe Speed</span>';
+  } else if(speed < 80){
+    badge.innerHTML = '<span class="badge bg-warning">Moderate Speed</span>';
+  } else {
+    badge.innerHTML = '<span class="badge bg-danger">Danger Speed!</span>';
+  }
+
+  if(level==="மிகக் கடுமை"){
+    popupBox.style.display="block";
+    setTimeout(()=>{ popupBox.style.display="none"; },5000);
+  }
+
+  playAudio(audioURL);
+
+  window.speechSynthesis.cancel();
+  const msg = new SpeechSynthesisUtterance(resultText);
+  msg.lang = "ta-IN";
+  msg.rate = 0.9;
+  msg.pitch = 1.0;
+  window.speechSynthesis.speak(msg);
+}
+
+toggleDark.addEventListener("click", ()=>{
+  if(document.body.style.filter==="brightness(50%)"){
+    document.body.style.filter="brightness(100%)";
+    card.style.background="white";
+  } else {
+    document.body.style.filter="brightness(50%)";
+    card.style.background="#222";
+  }
+});
+
+checkBtn.addEventListener("click", ()=>{
+  const speed = Number(speedInput.value);
+  if(speed===null || isNaN(speed)){
+    alert("⚠️ சரியான வேகத்தை உள்ளிடவும்!");
+    return;
+  }
+  updateTraffic(speed);
+});
+</script>
+</body>
+</html>
